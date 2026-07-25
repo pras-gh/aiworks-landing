@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIWorks — AI systems that run in production, not in demos</title>
+<meta name="description" content="AIWorks is an AI engineering studio. We build agents, copilots, RAG systems and workflow automation, and deploy them into your operations with a number attached.">
+<meta name="theme-color" content="#EDF0F3">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="AIWorks — AI systems that run in production">
+<meta property="og:description" content="Every company has seen AI work in a sandbox. Almost none have it running unattended on a Tuesday afternoon. That gap is the job.">
+<meta property="og:url" content="https://aiworks.example/">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F141B'/%3E%3Ccircle cx='12' cy='16' r='4' fill='%232D4ED8'/%3E%3Ccircle cx='21' cy='16' r='4' fill='%23A63D5F'/%3E%3C/svg%3E">
+
+<style>
+/* ============================================================
+   AIWorks — an operations console, seen in daylight.
+   Colour is structural: indigo = machine, wine = human.
+   ============================================================ */
+
+:root{
+  --paper:#EDF0F3;
+  --card:#FFFFFF;
+  --ink:#0F141B;
+  --ink-2:#3D4855;
+  --ink-3:#6B7684;
+  --rule:#D7DDE3;
+  --console:#0E141C;
+  --console-2:#161E29;
+
+  --machine:#2D4ED8;
+  --machine-soft:#7A93EE;
+  --human:#A63D5F;
+  --human-soft:#D98AA5;
+  --live:#1F9D63;
+
+  --font-display:'Bricolage Grotesque','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --font-body:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+
+  --gutter:clamp(20px,5vw,64px);
+  --max:1180px;
+  --band:clamp(72px,9vw,132px);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:clamp(16px,1.05vw,17.5px);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+img,svg{max-width:100%;display:block}
+h1,h2,h3,h4{margin:0;font-family:var(--font-display);font-weight:600;letter-spacing:-0.025em;line-height:1.02}
+p{margin:0}
+a{color:inherit}
+
+:focus-visible{
+  outline:2.5px solid var(--machine);
+  outline-offset:3px;
+  border-radius:2px;
+}
+.on-dark :focus-visible{outline-color:var(--machine-soft)}
+
+.skip{
+  position:absolute;left:12px;top:-64px;z-index:100;
+  background:var(--ink);color:var(--paper);
+  padding:12px 18px;border-radius:6px;
+  font-family:var(--font-mono);font-size:13px;text-decoration:none;
+  transition:top .16s ease;
+}
+.skip:focus{top:12px}
+
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
+section{padding-block:var(--band)}
+
+/* ---- shared type ------------------------------------------------ */
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:11.5px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--machine);
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:26px;
+}
+.eyebrow::before{
+  content:"";width:22px;height:1px;background:currentColor;flex:none;
+}
+.eyebrow--human{color:var(--human)}
+.eyebrow--dark{color:var(--machine-soft)}
+
+.h2{font-size:clamp(30px,4.4vw,54px);max-width:19ch}
+.lede{
+  margin-top:22px;max-width:60ch;
+  font-size:clamp(17px,1.35vw,20px);
+  color:var(--ink-2);line-height:1.56;
+}
+.dim{color:var(--ink-3)}
+
+/* ---- reveal (CSS transition, no rAF loop) ----------------------- */
+.rv{opacity:0;transform:translate3d(0,18px,0);transition:opacity .62s cubic-bezier(.2,.6,.25,1),transform .62s cubic-bezier(.2,.6,.25,1)}
+.rv.in{opacity:1;transform:translate3d(0,0,0)}
+
+/* ============================ NAV ============================ */
+.nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(237,240,243,.82);
+  backdrop-filter:saturate(1.4) blur(12px);
+  -webkit-backdrop-filter:saturate(1.4) blur(12px);
+  border-bottom:1px solid transparent;
+  transition:border-color .3s ease;
+}
+.nav.stuck{border-bottom-color:var(--rule)}
+.nav__in{display:flex;align-items:center;justify-content:space-between;gap:20px;height:66px}
+.logo{
+  display:flex;align-items:center;gap:11px;
+  font-family:var(--font-display);font-weight:600;font-size:19px;
+  letter-spacing:-.03em;text-decoration:none;
+}
+.logo__dots{display:flex;gap:3px;flex:none}
+.logo__dots i{width:9px;height:9px;border-radius:50%;display:block}
+.logo__dots i:first-child{background:var(--machine)}
+.logo__dots i:last-child{background:var(--human)}
+.nav__links{display:none;gap:30px;font-size:14.5px;color:var(--ink-2)}
+.nav__links a{text-decoration:none}
+.nav__links a:hover{color:var(--ink)}
+@media(min-width:900px){.nav__links{display:flex}}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font-family:var(--font-body);font-size:15px;font-weight:500;
+  padding:13px 22px;border-radius:7px;border:1px solid transparent;
+  text-decoration:none;cursor:pointer;white-space:nowrap;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;
+}
+.btn--solid{background:var(--ink);color:var(--paper)}
+.btn--solid:hover{background:var(--machine)}
+.btn--line{border-color:var(--rule);background:transparent;color:var(--ink)}
+.btn--line:hover{border-color:var(--ink);background:var(--card)}
+.btn--sm{padding:9px 16px;font-size:14px}
+.btn:active{transform:translateY(1px)}
+
+/* ============================ HERO =========================== */
+.hero{padding-top:clamp(56px,8vw,104px);padding-bottom:clamp(40px,5vw,64px)}
+.hero h1{
+  font-size:clamp(38px,7.1vw,88px);
+  font-weight:600;max-width:15ch;letter-spacing:-.035em;
+}
+.hero h1 em{font-style:normal;color:var(--machine)}
+.hero__sub{
+  margin-top:30px;max-width:56ch;
+  font-size:clamp(17px,1.5vw,21px);color:var(--ink-2);line-height:1.54;
+}
+.hero__cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:38px}
+.hero__meta{
+  margin-top:44px;padding-top:22px;border-top:1px solid var(--rule);
+  display:flex;flex-wrap:wrap;gap:8px 26px;
+  font-family:var(--font-mono);font-size:12px;color:var(--ink-3);
+  letter-spacing:.04em;
+}
+
+/* ---- marquee ---- */
+.ticker{
+  border-block:1px solid var(--rule);
+  background:var(--card);
+  padding-block:15px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+}
+.ticker__track{display:flex;width:max-content;animation:slide 46s linear infinite;will-change:transform}
+@keyframes slide{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.ticker__set{display:flex;flex:none}
+.ticker__item{
+  font-family:var(--font-mono);font-size:12.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-3);
+  padding-inline:26px;display:flex;align-items:center;gap:26px;white-space:nowrap;
+}
+.ticker__item::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--rule)}
+
+/* ============================ GAP ============================ */
+.gap__grid{
+  margin-top:clamp(46px,6vw,72px);
+  display:grid;gap:1px;background:var(--rule);
+  border:1px solid var(--rule);border-radius:12px;overflow:hidden;
+}
+@media(min-width:720px){.gap__grid{grid-template-columns:1fr 1fr}}
+.gap__cell{background:var(--paper);padding:clamp(24px,3vw,36px)}
+.gap__cell h3{font-size:clamp(19px,1.8vw,23px);letter-spacing:-.02em;line-height:1.2}
+.gap__cell p{margin-top:12px;color:var(--ink-2);font-size:15.5px;line-height:1.58}
+.gap__tag{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);margin-bottom:14px;display:block;
+}
+.gap__note{
+  margin-top:34px;padding-left:20px;border-left:2px solid var(--human);
+  font-size:clamp(17px,1.5vw,20px);color:var(--ink);max-width:54ch;line-height:1.5;
+}
+
+/* ========================= RUN (console) ===================== */
+.run{background:var(--console);color:#C8D2DE}
+.run .h2{color:#F2F5F8}
+.run .lede{color:#93A0B0}
+.run__head{display:grid;gap:26px}
+@media(min-width:940px){.run__head{grid-template-columns:1.15fr .85fr;align-items:end}}
+
+.chips{
+  display:flex;flex-wrap:wrap;gap:9px;
+  margin-top:clamp(32px,4vw,44px);
+}
+.chip{
+  font-family:var(--font-mono);font-size:12.5px;letter-spacing:.01em;
+  padding:10px 15px;border-radius:6px;cursor:pointer;
+  background:transparent;color:#8D9BAC;
+  border:1px solid #26313F;
+  transition:color .16s ease,border-color .16s ease,background-color .16s ease;
+  text-align:left;
+}
+.chip:hover{color:#D6DEE8;border-color:#3D4B5C}
+.chip[aria-pressed="true"]{
+  color:#F2F5F8;border-color:var(--machine);
+  background:rgba(45,78,216,.16);
+}
+
+.console{
+  margin-top:26px;
+  background:var(--console-2);
+  border:1px solid #232D3A;border-radius:12px;
+  overflow:hidden;
+}
+.console__bar{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:13px 18px;border-bottom:1px solid #232D3A;
+  background:rgba(255,255,255,.015);
+}
+.console__live{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#8D9BAC}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--live);flex:none}
+.dot--idle{background:#4C5A6B}
+.console__meta{font-family:var(--font-mono);font-size:11.5px;color:#66748A}
+@media(min-width:820px){.console__meta{margin-left:auto}}
+.console__replay{
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.06em;
+  background:transparent;border:1px solid #2E3A49;color:#8D9BAC;
+  padding:6px 12px;border-radius:5px;cursor:pointer;
+  transition:color .16s ease,border-color .16s ease;
+}
+.console__replay:hover{color:#E6ECF3;border-color:#4A5768}
+
+.log{
+  margin:0;padding:20px 18px 24px;
+  font-family:var(--font-mono);font-size:13px;line-height:1.5;
+  min-height:clamp(340px,42vh,430px);
+  overflow-x:auto;
+}
+@media(min-width:640px){.log{padding:24px 26px 30px;font-size:13.5px}}
+
+/* fixed columns so the message text aligns across every row — a log that
+   doesn't line up reads as a mockup, which is the one thing this must not be */
+.ln{display:grid;grid-template-columns:8ch 10ch 1fr;gap:0 14px;padding-block:4px;align-items:start}
+.ln--pad{padding-top:14px}
+.ln__t{color:#4E5C6E;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ln__a{white-space:nowrap;font-weight:500;letter-spacing:.04em}
+.ln__m{color:#B9C5D3;min-width:0;word-break:break-word}
+.ln--sys .ln__a{color:#5D6C80}
+.ln--sys .ln__m{color:#8B98A9}
+.ln--agent .ln__a{color:var(--machine-soft)}
+.ln--tool .ln__a{color:#5B77D8}
+.ln--tool .ln__m{color:#93A6E2}
+.ln--check .ln__a{color:#C9A227}
+.ln--check .ln__m{color:#D7C480}
+.ln--human .ln__a{color:var(--human-soft)}
+.ln--human .ln__m{color:#EBBFCE}
+.ln--done .ln__a{color:var(--live)}
+.ln--done .ln__m{color:#CFDAE6}
+@media(max-width:560px){
+  .ln{grid-template-columns:8ch 1fr;padding-block:6px}
+  .ln__m{grid-column:1/-1;padding-top:3px}
+}
+
+.caret{display:inline-block;width:7px;height:14px;background:var(--machine-soft);vertical-align:-2px;margin-left:3px;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.run__key{
+  display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:20px;
+  font-family:var(--font-mono);font-size:11.5px;color:#66748A;letter-spacing:.05em;
+}
+.run__key span{display:flex;align-items:center;gap:8px}
+.swatch{width:9px;height:9px;border-radius:2px;flex:none}
+.swatch--m{background:var(--machine-soft)}
+.swatch--h{background:var(--human-soft)}
+
+/* ========================= BUILD ============================ */
+.build__grid{
+  margin-top:clamp(46px,6vw,72px);
+  display:grid;gap:1px;background:var(--rule);
+  border-block:1px solid var(--rule);
+}
+@media(min-width:680px){.build__grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1000px){.build__grid{grid-template-columns:repeat(3,1fr)}}
+.build__cell{
+  background:var(--paper);padding:clamp(26px,2.8vw,34px);
+  display:flex;flex-direction:column;gap:12px;
+  transition:background-color .2s ease;
+}
+.build__cell:hover{background:var(--card)}
+.build__cell h3{font-size:20px;letter-spacing:-.02em;line-height:1.22}
+.build__cell p{color:var(--ink-2);font-size:15px;line-height:1.55}
+.build__ico{width:26px;height:26px;color:var(--machine);margin-bottom:4px}
+
+/* ========================= PROCESS ========================== */
+.step{
+  display:grid;gap:8px 30px;
+  padding-block:clamp(26px,3vw,34px);
+  border-top:1px solid var(--rule);
+}
+@media(min-width:800px){.step{grid-template-columns:auto 20ch 1fr;align-items:baseline}}
+.step:last-of-type{border-bottom:1px solid var(--rule)}
+.step__n{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-3);letter-spacing:.08em}
+.step__h{font-size:clamp(21px,2.1vw,27px);letter-spacing:-.02em}
+.step__b{color:var(--ink-2);font-size:15.5px;line-height:1.58;max-width:56ch}
+.step--flag .step__h{color:var(--human)}
+.step__pill{
+  display:inline-block;margin-top:10px;
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--human);border:1px solid var(--human);border-radius:4px;padding:4px 9px;
+}
+.steps__foot{margin-top:30px;font-size:15.5px;color:var(--ink-3);max-width:58ch}
+
+/* ========================= WHY (white band) ================= */
+.why{background:var(--card);border-block:1px solid var(--rule)}
+.why__lead{
+  font-family:var(--font-display);font-weight:500;
+  font-size:clamp(26px,3.6vw,44px);letter-spacing:-.03em;line-height:1.14;
+  max-width:22ch;
+}
+.why__lead span{color:var(--ink-3)}
+.why__cols{
+  margin-top:clamp(40px,5vw,60px);
+  display:grid;gap:clamp(28px,3.5vw,44px);
+}
+@media(min-width:760px){.why__cols{grid-template-columns:repeat(3,1fr)}}
+.why__col h3{font-size:17px;letter-spacing:-.01em;margin-bottom:10px}
+.why__col p{color:var(--ink-2);font-size:15px;line-height:1.58}
+.why__rule{width:26px;height:2px;background:var(--human);margin-bottom:16px}
+
+/* ========================= MEASURABLE ======================= */
+.tbl__scroll{margin-top:clamp(40px,5vw,58px);overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px}
+thead th{
+  text-align:left;font-family:var(--font-mono);font-weight:500;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+  padding:0 20px 14px 0;border-bottom:1px solid var(--ink);
+}
+tbody td{padding:18px 20px 18px 0;border-bottom:1px solid var(--rule);color:var(--ink-2);vertical-align:top;line-height:1.5}
+tbody td:first-child{color:var(--ink);font-weight:500;width:26%}
+tbody td:last-child{padding-right:0;font-family:var(--font-mono);font-size:13px;color:var(--ink-3)}
+.tbl__note{margin-top:26px;font-size:15px;color:var(--ink-3);max-width:62ch}
+
+/* ========================= FAQ ============================== */
+.faq{margin-top:clamp(40px,5vw,58px);border-top:1px solid var(--rule)}
+details{border-bottom:1px solid var(--rule)}
+summary{
+  cursor:pointer;list-style:none;
+  padding:clamp(20px,2.4vw,26px) 44px clamp(20px,2.4vw,26px) 0;
+  position:relative;
+  font-family:var(--font-display);font-weight:500;
+  font-size:clamp(18px,1.9vw,22px);letter-spacing:-.02em;line-height:1.28;
+  transition:color .16s ease;
+}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--machine)}
+summary::after{
+  content:"";position:absolute;right:8px;top:50%;
+  width:12px;height:12px;margin-top:-6px;
+  border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);
+  transform:rotate(45deg);transform-origin:center;
+  transition:transform .22s ease;
+}
+details[open] summary::after{transform:rotate(-135deg)}
+details p{padding:0 0 clamp(22px,2.4vw,28px);max-width:66ch;color:var(--ink-2);font-size:15.5px;line-height:1.62}
+details p + p{padding-top:0;margin-top:-8px}
+
+/* ========================= START ============================ */
+.start{background:var(--console);color:#C8D2DE}
+.start .h2{color:#F2F5F8}
+.start__grid{display:grid;gap:clamp(38px,5vw,64px)}
+@media(min-width:900px){.start__grid{grid-template-columns:1fr 1fr;align-items:start}}
+.start__p{margin-top:22px;color:#93A0B0;font-size:clamp(17px,1.35vw,19px);line-height:1.56;max-width:46ch}
+.start__list{margin:30px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.start__list li{
+  display:flex;gap:12px;align-items:flex-start;
+  font-family:var(--font-mono);font-size:12.5px;color:#8D9BAC;line-height:1.5;
+}
+.start__list li::before{content:"→";color:var(--machine-soft);flex:none}
+.start__direct{margin-top:34px;padding-top:26px;border-top:1px solid #232D3A;font-size:15px;color:#93A0B0}
+.start__direct a{color:#F2F5F8;text-underline-offset:4px}
+
+.form{display:grid;gap:16px}
+.field{display:grid;gap:7px}
+.field label{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8D9BAC}
+.field input,.field textarea{
+  font-family:var(--font-body);font-size:15.5px;color:#F2F5F8;
+  background:var(--console-2);border:1px solid #2A3543;border-radius:7px;
+  padding:13px 15px;width:100%;
+  transition:border-color .16s ease;
+}
+.field textarea{resize:vertical;min-height:112px;line-height:1.5}
+.field input:hover,.field textarea:hover{border-color:#3A4757}
+.field input:focus,.field textarea:focus{border-color:var(--machine)}
+.field input::placeholder,.field textarea::placeholder{color:#556375}
+.field--bad input,.field--bad textarea{border-color:var(--human-soft)}
+.err{font-family:var(--font-mono);font-size:11.5px;color:var(--human-soft);min-height:0}
+.form .btn--solid{background:var(--paper);color:var(--ink);justify-self:start;margin-top:6px}
+.form .btn--solid:hover{background:#fff}
+.form__ok{
+  font-family:var(--font-mono);font-size:13px;line-height:1.6;
+  color:#CFDAE6;border-left:2px solid var(--live);padding-left:14px;
+}
+.form__hint{font-family:var(--font-mono);font-size:11.5px;color:#66748A;line-height:1.6}
+
+/* ========================= FOOTER =========================== */
+.foot{background:var(--console);color:#66748A;border-top:1px solid #1C2530;padding-block:38px}
+.foot__in{display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;justify-content:space-between;font-family:var(--font-mono);font-size:11.5px;letter-spacing:.05em}
+.foot__in a{color:#93A0B0;text-decoration:none}
+.foot__in a:hover{color:#E6ECF3}
+.foot nav{display:flex;flex-wrap:wrap;gap:22px}
+
+/* ========================= REDUCED MOTION =================== */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.001ms!important;
+    scroll-behavior:auto!important;
+  }
+  .ticker__track{animation:none;transform:none}
+  .ticker{-webkit-mask-image:none;mask-image:none}
+  .rv{opacity:1;transform:none}
+  .caret{display:none}
+}
+html{scroll-behavior:smooth}
+</style>
+</head>
+
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav__in">
+    <a class="logo" href="#top" aria-label="AIWorks — home">
+      <span class="logo__dots" aria-hidden="true"><i></i><i></i></span>
+      AIWorks
+    </a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#run">See a run</a>
+      <a href="#build">What we build</a>
+      <a href="#process">How we work</a>
+      <a href="#measure">Measurable</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn--solid btn--sm" href="#start">Start here</a>
+  </div>
+</header>
+
+<main id="main">
+<div id="top"></div>
+
+<!-- ========================== 1 · HERO ========================== -->
+<section class="hero" aria-labelledby="hero-h">
+  <div class="wrap">
+    <p class="eyebrow rv">AI engineering studio</p>
+    <h1 id="hero-h" class="rv">The demo always worked. That was <em>never the hard part.</em></h1>
+    <p class="hero__sub rv">Nearly every company has now watched AI do something impressive in a sandbox. Far fewer have it running on a Tuesday afternoon — unattended, inside real operations, with a number next to it.</p>
+    <div class="hero__cta rv">
+      <a class="btn btn--solid" href="#run">Watch a system run
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 3.5v9l8-4.5-8-4.5Z" fill="currentColor"/></svg>
+      </a>
+      <a class="btn btn--line" href="#start">Bring us one workflow</a>
+    </div>
+    <p class="hero__meta rv">
+      <span>Agents</span><span>Copilots</span><span>Enterprise RAG</span><span>Workflow automation</span><span>In-product AI</span>
+    </p>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker__track" id="ticker">
+    <div class="ticker__set">
+      <span class="ticker__item">Resolve support queries 24/7</span>
+      <span class="ticker__item">Automate onboarding and approvals</span>
+      <span class="ticker__item">Answer from your own documents</span>
+      <span class="ticker__item">Brief sales before every meeting</span>
+      <span class="ticker__item">Process invoices and contracts</span>
+      <span class="ticker__item">Ship AI features inside your product</span>
+      <span class="ticker__item">Capture and follow up every meeting</span>
+      <span class="ticker__item">Run multi-step work across your tools</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========================== 2 · THE GAP ======================= -->
+<section id="gap" aria-labelledby="gap-h">
+  <div class="wrap">
+    <p class="eyebrow rv">The gap</p>
+    <h2 id="gap-h" class="h2 rv">A pilot proves the model can do it. Production asks five more questions.</h2>
+    <p class="lede rv">They're all engineering questions, none of them are about the model, and they're the reason most AI programmes stall somewhere between the impressive demo and anyone actually depending on it.</p>
+
+    <div class="gap__grid">
+      <div class="gap__cell rv">
+        <span class="gap__tag">Question 1</span>
+        <h3>Is the retrieval actually right?</h3>
+        <p>Answers are only as good as what the system was allowed to read. Chunking, permissions, freshness and source ranking decide whether you get a correct answer or a confident one. This is where most internal assistants quietly fail.</p>
+      </div>
+      <div class="gap__cell rv">
+        <span class="gap__tag">Question 2</span>
+        <h3>How do you know it works before customers do?</h3>
+        <p>Without an evaluation set built from your real cases, "it seems good" is the only quality signal you have. We build the test harness alongside the system, so every change is measured, not sensed.</p>
+      </div>
+      <div class="gap__cell rv">
+        <span class="gap__tag">Question 3</span>
+        <h3>What happens when it isn't sure?</h3>
+        <p>A production system needs a defined behaviour at low confidence — stop, ask, or route to a named human. Systems without one don't fail loudly; they fail silently, and you find out from a customer.</p>
+      </div>
+      <div class="gap__cell rv">
+        <span class="gap__tag">Question 4</span>
+        <h3>Whose permissions is the agent using?</h3>
+        <p>The moment an agent can act, it inherits access. Identity, scoping, approvals and audit stop being paperwork and start being the design. Get it wrong and the system can't be allowed near real data.</p>
+      </div>
+      <div class="gap__cell rv">
+        <span class="gap__tag">Question 5</span>
+        <h3>Can you see what it did, six weeks later?</h3>
+        <p>Every run logged, replayable and attributable — otherwise nobody can debug it, audit it, or defend it. Observability isn't a nice-to-have here; it's what makes the system reviewable at all.</p>
+      </div>
+      <div class="gap__cell rv">
+        <span class="gap__tag">The pattern</span>
+        <h3>None of this is glamorous, and none of it was scoped.</h3>
+        <p>It's the unremarkable engineering between a working prototype and a system your operations team is willing to depend on. It's most of the work, and it's the work we do.</p>
+      </div>
+    </div>
+
+    <p class="gap__note rv">The interesting question was never "can AI do this?" It's "what does it do at 2am when it isn't sure, and who does it wake up?"</p>
+  </div>
+</section>
+
+<!-- ========================== 3 · SEE A RUN ===================== -->
+<section class="run on-dark" id="run" aria-labelledby="run-h">
+  <div class="wrap">
+    <div class="run__head">
+      <div>
+        <p class="eyebrow eyebrow--dark rv">See a run</p>
+        <h2 id="run-h" class="h2 rv">Pick the thing that's eating your week.</h2>
+      </div>
+      <p class="lede rv">This is not a chat mockup. It's the shape of an actual operations run — timestamps, the tool calls the system makes, a confidence check, and the moment it hands a case to a person by name.</p>
+    </div>
+
+    <div class="chips" role="group" aria-label="Choose a bottleneck to run" id="chips"></div>
+
+    <div class="console">
+      <div class="console__bar">
+        <span class="console__live"><span class="dot dot--idle" id="dot"></span><span id="state">idle</span></span>
+        <button class="console__replay" type="button" id="replay">↻ replay</button>
+        <span class="console__meta" id="meta">select a workflow</span>
+      </div>
+      <div class="log" id="log" role="log" aria-live="polite" aria-atomic="false" aria-label="Operations run log"></div>
+    </div>
+
+    <p class="run__key">
+      <span><i class="swatch swatch--m" aria-hidden="true"></i> machine</span>
+      <span><i class="swatch swatch--h" aria-hidden="true"></i> human</span>
+      <span>Illustrative run — real deployments log into your own stack.</span>
+    </p>
+  </div>
+</section>
+
+<!-- ========================== 4 · WHAT WE BUILD ================= -->
+<section id="build" aria-labelledby="build-h">
+  <div class="wrap">
+    <p class="eyebrow rv">What we build</p>
+    <h2 id="build-h" class="h2 rv">Six things, built to your workflows.</h2>
+    <p class="lede rv">Each one deployed into production, wired to your systems, and handed over with the evaluation harness that proves it still works next quarter.</p>
+  </div>
+  <div class="wrap">
+    <div class="build__grid">
+      <div class="build__cell rv">
+        <svg class="build__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M8.5 13h.01M15.5 13h.01"/></svg>
+        <h3>AI agents</h3>
+        <p>Systems that carry a repetitive workflow end to end — reading, deciding, acting in your tools, and escalating when the case is outside their remit.</p>
+      </div>
+      <div class="build__cell rv">
+        <svg class="build__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M9 20h6M12 16v4"/></svg>
+        <h3>Custom copilots</h3>
+        <p>Assistants grounded in your company's own knowledge, so answers come from your documented reality rather than a general model's impression of your industry.</p>
+      </div>
+      <div class="build__cell rv">
+        <svg class="build__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m9 8-5 4 5 4M15 8l5 4-5 4"/></svg>
+        <h3>In-product AI features</h3>
+        <p>Intelligent search, copilots and generation built directly into what you ship — designed to your latency, cost and reliability budget, not a vendor's.</p>
+      </div>
+      <div class="build__cell rv">
+        <svg class="build__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 6h6l2 3h6M5 6v12h14V9"/></svg>
+        <h3>Workflow automation</h3>
+        <p>The manual chain of copy, check, approve and chase — replaced by a system that runs it, records it, and tells you when something needs a decision.</p>
+      </div>
+      <div class="build__cell rv">
+        <svg class="build__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>
+        <h3>Enterprise RAG</h3>
+        <p>Retrieval that respects permissions, cites its sources and stays current — the difference between an assistant people trust and one they stop opening.</p>
+      </div>
+      <div class="build__cell rv">
+        <svg class="build__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke-linecap="round"/><circle cx="12" cy="12" r="8.5"/></svg>
+        <h3>End-to-end AI infrastructure</h3>
+        <p>Strategy, build, deployment, monitoring and the handover. One team from the first workshop to the thing running in production on its own.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================== 5 · HOW WE WORK =================== -->
+<section id="process" aria-labelledby="process-h">
+  <div class="wrap">
+    <p class="eyebrow rv">How we work</p>
+    <h2 id="process-h" class="h2 rv">Five steps. The number is agreed at step two.</h2>
+    <p class="lede rv">Before anyone writes code, we've written down what this has to move and how we'll both check it. That's the step most engagements skip, and it's the one that decides whether the project can be judged at all.</p>
+
+    <div class="steps">
+      <div class="step rv">
+        <span class="step__n">01</span>
+        <h3 class="step__h">Map the workflow</h3>
+        <p class="step__b">We sit with the people who currently do the work and follow one process end to end — every handoff, exception and piece of tribal knowledge. Most of what makes automation hard shows up here, not in the model.</p>
+      </div>
+      <div class="step step--flag rv">
+        <span class="step__n">02</span>
+        <h3 class="step__h">Agree the number</h3>
+        <div>
+          <p class="step__b">We write down the metric this system must move, the baseline it starts from, how it will be counted, and who signs off that it moved. If we can't agree on that, the project isn't ready and we'll say so.</p>
+          <span class="step__pill">Before any code</span>
+        </div>
+      </div>
+      <div class="step rv">
+        <span class="step__n">03</span>
+        <h3 class="step__h">Build the thin version</h3>
+        <p class="step__b">The narrowest system that can produce that number — real data, real integrations, no scope beyond it. Working software in weeks, not a slide deck about a platform.</p>
+      </div>
+      <div class="step rv">
+        <span class="step__n">04</span>
+        <h3 class="step__h">Deploy behind a human</h3>
+        <p class="step__b">It runs in shadow mode first, then supervised, then on its own — and only for the case types the evaluations say it handles. Autonomy is earned per workflow, with the escalation path built in from day one.</p>
+      </div>
+      <div class="step rv">
+        <span class="step__n">05</span>
+        <h3 class="step__h">Hand it over</h3>
+        <p class="step__b">Your team gets the code, the evaluation suite, the runbooks and the monitoring. We're happy to stay on for the next workflow — we're not interested in being a dependency for this one.</p>
+      </div>
+    </div>
+
+    <p class="steps__foot rv">Typical first deployment: six to ten weeks from the mapping session to a system running in production.</p>
+  </div>
+</section>
+
+<!-- ========================== 6 · WHY AIWORKS =================== -->
+<section class="why" id="why" aria-labelledby="why-h">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--human rv">Why AIWorks</p>
+    <h2 id="why-h" class="why__lead rv">No generic AI tools. No one-size-fits-all templates. <span>Every system is designed around your workflows, your data and your goals — then deployed into production.</span></h2>
+
+    <div class="why__cols">
+      <div class="why__col rv">
+        <div class="why__rule" aria-hidden="true"></div>
+        <h3>We're engineers, not a reseller</h3>
+        <p>We build and operate the system, including the parts that aren't a model: the integrations, the evaluation harness, the queues, the permissions and the monitoring around it.</p>
+      </div>
+      <div class="why__col rv">
+        <div class="why__rule" aria-hidden="true"></div>
+        <h3>Designed around your workflow</h3>
+        <p>The exceptions, approvals and edge cases in your process are not an inconvenience to design around — they are the specification. That's why templates don't survive contact with real operations.</p>
+      </div>
+      <div class="why__col rv">
+        <div class="why__rule" aria-hidden="true"></div>
+        <h3>Production is the deliverable</h3>
+        <p>A pilot that impresses a steering committee isn't the goal. The goal is a system your team depends on next quarter, still working, with the number to show for it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================== 7 · MEASURABLE ==================== -->
+<section id="measure" aria-labelledby="measure-h">
+  <div class="wrap">
+    <p class="eyebrow rv">What "measurable" means</p>
+    <h2 id="measure-h" class="h2 rv">If it can't be counted, we haven't finished.</h2>
+    <p class="lede rv">"Measurable ROI" is the emptiest phrase in this industry, so here is exactly what we mean by it. Every engagement fills in a table like this at step 02 — with your metrics, your baselines and a named person who confirms the result.</p>
+
+    <div class="tbl__scroll rv">
+      <table>
+        <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">How AIWorks defines and verifies the metric for an engagement</caption>
+        <thead>
+          <tr><th scope="col">What we move</th><th scope="col">How it gets counted</th><th scope="col">Source of truth</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Handling time</td><td>Median minutes per case, before and after, on the same case mix</td><td>your ticketing system</td></tr>
+          <tr><td>Cost per case</td><td>Fully loaded human minutes plus inference and infrastructure cost</td><td>finance + usage logs</td></tr>
+          <tr><td>Time to answer</td><td>Request to resolved, measured at the median and the 90th percentile</td><td>your ticketing system</td></tr>
+          <tr><td>Coverage</td><td>Share of volume the system completes without a human touching it</td><td>run logs</td></tr>
+          <tr><td>Escalation rate</td><td>Cases routed to a person, split by whether routing was correct</td><td>run logs + review</td></tr>
+          <tr><td>Rework</td><td>Completed cases later corrected by a human, sampled and reviewed weekly</td><td>QA sample</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="tbl__note rv">Two rules we hold to: the baseline is measured before we build, not reconstructed afterwards; and escalation rate is reported as a headline number, never buried. A system that hands off well is working correctly — hiding that would make every other number meaningless.</p>
+  </div>
+</section>
+
+<!-- ========================== 8 · FAQ ========================== -->
+<section id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <p class="eyebrow rv">Questions</p>
+    <h2 id="faq-h" class="h2 rv">The six that usually end the first call.</h2>
+
+    <div class="faq">
+      <details>
+        <summary>How long until something is actually running?</summary>
+        <p>Six to ten weeks is typical for a first workflow, from the mapping session to a system in production. The variable is rarely the AI — it's access to systems and to the people who know the exceptions. Engagements that start with credentials and a named process owner move roughly twice as fast as those that don't.</p>
+      </details>
+      <details>
+        <summary>Who owns the data, the models and the code?</summary>
+        <p>You do. Your data stays in your infrastructure or your own cloud tenancy, it isn't used to train anyone's general model, and the code and evaluation suite are yours at handover. We work under your DPA and security requirements rather than asking you to accept ours.</p>
+      </details>
+      <details>
+        <summary>Are we locked into a particular model or cloud?</summary>
+        <p>No. We treat model providers as a swappable layer and pick per workload on quality, latency and cost, then re-test when something better ships. Deployments run in your cloud — including fully private or on-premise setups where regulation requires it.</p>
+      </details>
+      <details>
+        <summary>What happens when the system is wrong?</summary>
+        <p>It's designed to be wrong safely. Every workflow has a confidence threshold, a defined behaviour below it, and a named human or queue it routes to. Every run is logged and replayable, so an error can be traced to a specific input, retrieval and decision.</p>
+        <p>Anything with an irreversible consequence — sending money, signing, deleting, contacting a customer in a sensitive case — sits behind human approval by default.</p>
+      </details>
+      <details>
+        <summary>Can our team run it after you leave?</summary>
+        <p>That's the intended end state. Handover includes the code, the evaluation suite, the runbooks, the monitoring and the working sessions to go with them. Support afterwards is an option you choose, not a dependency we engineer in.</p>
+      </details>
+      <details>
+        <summary>How do you price?</summary>
+        <p>Fixed price per scoped workflow, agreed after the mapping session so we're quoting the real thing rather than a guess. Mapping is a small paid engagement of its own — and if it concludes that automation isn't the right answer here, we'll tell you that and you're free to walk away with the map.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ========================== 9 · START HERE ==================== -->
+<section class="start on-dark" id="start" aria-labelledby="start-h">
+  <div class="wrap start__grid">
+    <div>
+      <p class="eyebrow eyebrow--dark rv">Start here</p>
+      <h2 id="start-h" class="h2 rv">Bring us one workflow.</h2>
+      <p class="start__p rv">Not a strategy, not a roadmap, not an AI transformation programme. One process that costs your team more hours than it should. That's enough to start.</p>
+      <ul class="start__list rv">
+        <li>30 minutes, no deck — you describe the workflow, we ask about the exceptions</li>
+        <li>You leave with an honest read on whether it's automatable today</li>
+        <li>If it isn't, we'll say so and tell you what would have to change</li>
+      </ul>
+      <p class="start__direct rv">Prefer email? <a href="mailto:hello@aiworks.example">hello@aiworks.example</a> — or <a href="#start">book 30 minutes</a>.</p>
+    </div>
+
+    <form class="form rv" id="form" novalidate>
+      <div class="field" id="f-name">
+        <label for="i-name">Name</label>
+        <input id="i-name" name="name" type="text" autocomplete="name" placeholder="Your name" required>
+        <span class="err" id="e-name"></span>
+      </div>
+      <div class="field" id="f-email">
+        <label for="i-email">Work email</label>
+        <input id="i-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
+        <span class="err" id="e-email"></span>
+      </div>
+      <div class="field" id="f-company">
+        <label for="i-company">Company</label>
+        <input id="i-company" name="company" type="text" autocomplete="organization" placeholder="Company name">
+        <span class="err" id="e-company"></span>
+      </div>
+      <div class="field" id="f-workflow">
+        <label for="i-workflow">The workflow</label>
+        <textarea id="i-workflow" name="workflow" placeholder="What happens today, who does it, and roughly how many hours a week it takes." required></textarea>
+        <span class="err" id="e-workflow"></span>
+      </div>
+      <button class="btn btn--solid" type="submit">Send it over</button>
+      <p class="form__hint">We reply to everything within two working days.</p>
+      <div id="form-status" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span>© <span id="yr">2026</span> AIWorks — AI engineering studio</span>
+    <nav aria-label="Footer">
+      <a href="#run">See a run</a>
+      <a href="#process">How we work</a>
+      <a href="#faq">FAQ</a>
+      <a href="mailto:hello@aiworks.example">hello@aiworks.example</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  /* ---------- scroll reveals (IntersectionObserver + CSS, no rAF) ---------- */
+  var revealables = document.querySelectorAll(".rv");
+  if (reduced || !("IntersectionObserver" in window)) {
+    for (var i = 0; i < revealables.length; i++) revealables[i].classList.add("in");
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.05 });
+    for (var j = 0; j < revealables.length; j++) io.observe(revealables[j]);
+  }
+
+  /* ---------- sticky nav hairline ---------- */
+  var nav = document.getElementById("nav"), sentinel = document.getElementById("top");
+  if ("IntersectionObserver" in window && sentinel){
+    new IntersectionObserver(function(e){
+      nav.classList.toggle("stuck", !e[0].isIntersecting);
+    }, { threshold: 0 }).observe(sentinel);
+  }
+
+  /* ---------- marquee: duplicate the set so the -50% loop is seamless ---------- */
+  var track = document.getElementById("ticker");
+  if (track && !reduced) track.appendChild(track.firstElementChild.cloneNode(true));
+
+  /* =====================================================================
+     THE RUN LOG — the signature element.
+     Actor kind drives colour: agent/tool = machine, human = handoff.
+     ===================================================================== */
+  var RUNS = [
+    {
+      chip: "Invoices and contracts eat our week",
+      meta: "agent: doc-ops · trigger: inbox watch · env: production",
+      lines: [
+        ["09:02:11","sys","intake","4 documents received — ap@ mailbox · 3 invoices, 1 MSA amendment"],
+        ["09:02:12","agent","classify","routing by type · invoice → 3-way match · contract → clause review"],
+        ["09:02:13","tool","tool","ocr.extract(doc=INV-90412, pages=2)"],
+        ["09:02:15","agent","extract","vendor, PO, line items, tax, totals captured · 14 fields"],
+        ["09:02:16","tool","tool","erp.match_purchase_order(po=PO-77310)"],
+        ["09:02:18","agent","verify","2 of 3 invoices match PO and receipt to the cent → queued for payment"],
+        ["09:02:19","check","flag","INV-90412 is 11.4% over its PO · outside 2% tolerance"],
+        ["09:02:20","agent","reason","overage traced to an unlogged change order · not resolvable from documents"],
+        ["09:02:21","tool","tool","erp.hold(invoice=INV-90412, reason=\"po_variance\")"],
+        ["09:02:22","agent","review","MSA amendment: liability cap raised 2× · falls outside standard terms"],
+        ["09:02:23","human","escalate","→ Priya Raman, Finance Ops · invoice variance, 1 item"],
+        ["09:02:23","human","escalate","→ Legal queue · MSA clause 9.2, redline attached"],
+        ["09:02:24","done","complete","3 invoices cleared unattended · 2 exceptions with a named owner · 47s"]
+      ]
+    },
+    {
+      chip: "Support tickets pile up overnight",
+      meta: "agent: support-tier1 · trigger: ticket created · env: production",
+      lines: [
+        ["02:14:07","sys","intake","ticket #48213 · channel: email · queue depth 61 · no agents on shift"],
+        ["02:14:07","agent","classify","intent: billing.duplicate_charge · sentiment: frustrated"],
+        ["02:14:08","tool","tool","crm.customer(email=\"***@northbay.co\") → plan: Business, 3y tenure"],
+        ["02:14:09","tool","tool","billing.charges(window=\"30d\")"],
+        ["02:14:10","agent","reason","two identical charges on 12 Jul · second has no matching invoice → duplicate confirmed"],
+        ["02:14:11","agent","policy","refund of $240 is inside the auto-approve limit for this plan"],
+        ["02:14:12","tool","tool","billing.refund(charge=ch_8841, amount=24000, currency=\"usd\")"],
+        ["02:14:14","agent","reply","drafted: cause, amount, 5–7 day timing, prevention step · sent"],
+        ["02:14:15","sys","intake","ticket #48214 · intent: cancellation_threat + contract dispute"],
+        ["02:14:16","check","hold","retention conversation · outside autonomous scope by policy"],
+        ["02:14:16","agent","prepare","attached account history, usage trend and prior tickets to the case"],
+        ["02:14:17","human","escalate","→ Daniel Osei, Customer Success · priority: high, opens 08:00"],
+        ["02:14:17","done","complete","overnight: 38 resolved · 3 escalated with full context · 0 waiting"]
+      ]
+    },
+    {
+      chip: "Nobody can find anything we've written down",
+      meta: "system: knowledge-rag · trigger: user query · env: production",
+      lines: [
+        ["11:41:02","sys","query","\"what did we commit to on data residency for Halden?\" — asked in #sales"],
+        ["11:41:02","agent","scope","resolving asker's permissions before retrieval"],
+        ["11:41:03","tool","tool","identity.scope(user=\"m.fischer\") → 4 of 6 sources permitted"],
+        ["11:41:03","tool","tool","search(corpus=[drive, slack, email, tickets], k=40)"],
+        ["11:41:04","agent","rank","re-ranked to 6 passages · 2 superseded versions dropped"],
+        ["11:41:05","check","conflict","MSA says EU-only · a Slack thread from March suggests an exception"],
+        ["11:41:06","agent","resolve","signed MSA v4 dated after the thread → contract governs · thread was a proposal"],
+        ["11:41:07","agent","answer","EU-only residency, Frankfurt · MSA v4 §7.3 · cited with links"],
+        ["11:41:07","agent","caveat","noted the March thread explicitly so the asker isn't surprised by it later"],
+        ["11:41:08","check","gap","no documented position on sub-processor changes · nothing to cite"],
+        ["11:41:08","human","escalate","→ Legal · flagged as an unanswered policy gap, not guessed at"],
+        ["11:41:09","done","complete","answered in 6s with sources · 1 documentation gap raised"]
+      ]
+    },
+    {
+      chip: "Sales walks into meetings cold",
+      meta: "agent: meeting-prep · trigger: calendar T-90min · env: production",
+      lines: [
+        ["07:30:00","sys","trigger","4 external meetings today · building briefs"],
+        ["07:30:01","tool","tool","crm.opportunity(id=OPP-2214) → stage: negotiation, 145 days open"],
+        ["07:30:02","tool","tool","email.thread_summary(account=\"Halden\", window=\"90d\")"],
+        ["07:30:03","tool","tool","product.usage(account=\"Halden\", window=\"30d\")"],
+        ["07:30:04","agent","synthesise","seat usage down 18% · champion's logins stopped 3 weeks ago"],
+        ["07:30:05","agent","reason","two open support tickets on SSO precede the drop → likely cause, not churn intent"],
+        ["07:30:06","agent","brief","history, open issues, competitive mentions, 3 next best actions"],
+        ["07:30:07","check","signal","procurement contact added to the invite last night — new stakeholder"],
+        ["07:30:08","agent","flag","raised as a buying-signal change, with a suggested question to open on"],
+        ["07:30:09","human","deliver","→ Sofia Marín, AE · brief in Slack, 90 minutes before the call"],
+        ["07:30:12","done","complete","4 briefs delivered · avg 11s each · prep time returned: ~2h/day"]
+      ]
+    },
+    {
+      chip: "Onboarding and approvals crawl",
+      meta: "agent: employee-onboarding · trigger: offer accepted · env: production",
+      lines: [
+        ["16:05:41","sys","intake","offer accepted — R. Adeyemi, Data Engineer, starts 4 Aug"],
+        ["16:05:42","agent","plan","23 tasks across 6 systems · 4 need human approval by policy"],
+        ["16:05:43","tool","tool","hris.create_record(...) → employee_id EMP-3391"],
+        ["16:05:44","tool","tool","idp.provision(groups=[\"eng-data\",\"all-staff\"])"],
+        ["16:05:45","tool","tool","laptop.order(spec=\"eng-standard\", ship_by=\"2026-07-30\")"],
+        ["16:05:46","agent","verify","19 tasks complete · nothing granted beyond the role template"],
+        ["16:05:47","check","approval","production database read requested — never auto-granted"],
+        ["16:05:47","agent","route","packaged the request with role, scope and expiry for review"],
+        ["16:05:48","human","approve","→ Tom Ferreira, Eng Manager · one click, expires in 90 days"],
+        ["16:05:49","agent","schedule","week-1 plan, buddy assigned, 3 check-ins booked"],
+        ["16:05:50","done","complete","9s of machine work · 1 human decision · previously 2 days of chasing"]
+      ]
+    },
+    {
+      chip: "Our product needs AI inside it",
+      meta: "service: in-product-copilot · trigger: user action · env: production",
+      lines: [
+        ["13:22:58","sys","request","customer app · 'explain this anomaly' on dashboard widget"],
+        ["13:22:58","agent","context","tenant-scoped: this customer's data only, enforced before retrieval"],
+        ["13:22:59","tool","tool","metrics.window(series=\"checkout_errors\", range=\"14d\")"],
+        ["13:22:59","tool","tool","deploys.list(range=\"14d\")"],
+        ["13:23:00","agent","correlate","error rate steps up 40 min after deploy #4471 · not a gradual drift"],
+        ["13:23:01","agent","respond","streamed explanation with the chart annotated at the deploy marker"],
+        ["13:23:01","sys","budget","p95 latency 1.24s · under the 1.5s product budget · cost $0.004"],
+        ["13:23:02","check","confidence","correlation is strong but causation unproven — said so in the answer"],
+        ["13:23:02","agent","guard","no recommendation to roll back · outside what the data supports"],
+        ["13:23:03","human","handoff","→ 'share with support' offered · one tap opens a ticket with this context"],
+        ["13:23:03","done","complete","answered in-product · sources shown · nothing invented"]
+      ]
+    },
+    {
+      chip: "Meetings vanish without follow-up",
+      meta: "agent: meeting-ops · trigger: call ended · env: production",
+      lines: [
+        ["15:47:30","sys","intake","call ended — 'Halden · Q3 renewal' · 52 min · 6 participants"],
+        ["15:47:31","tool","tool","transcript.fetch(meeting=MTG-7781)"],
+        ["15:47:33","agent","summarise","decisions, risks and 7 action items with owners and dates"],
+        ["15:47:34","agent","reason","two items were phrased as maybes → marked proposed, not committed"],
+        ["15:47:35","tool","tool","crm.log_activity(opportunity=OPP-2214, notes=…)"],
+        ["15:47:36","tool","tool","tasks.create(count=5, assignees=[…])"],
+        ["15:47:37","agent","draft","follow-up email: recap, owners, dates, one open question"],
+        ["15:47:38","check","policy","external email — never sent without a person approving it"],
+        ["15:47:38","human","approve","→ Sofia Marín · draft ready in her inbox, one click to send"],
+        ["15:47:39","agent","internal","internal recap posted to #renewals immediately · no approval needed"],
+        ["15:47:40","done","complete","CRM current, tasks live, follow-up waiting for a human's yes"]
+      ]
+    },
+    {
+      chip: "The real work spans five tools",
+      meta: "agent: orchestrator · trigger: form submitted · env: production",
+      lines: [
+        ["10:12:04","sys","intake","new vendor request — 'Kestrel Analytics' · submitted by Procurement"],
+        ["10:12:05","agent","plan","6 sub-agents: legal, security, finance, data, references, setup"],
+        ["10:12:06","tool","tool","registry.search(company=\"Kestrel Analytics\") → entity confirmed"],
+        ["10:12:08","tool","tool","security.questionnaire.parse(doc=SOC2_2026.pdf)"],
+        ["10:12:11","agent","assess","SOC 2 Type II current · 2 exceptions, both remediated and evidenced"],
+        ["10:12:13","tool","tool","finance.credit_check(entity=…) → rating: stable"],
+        ["10:12:15","agent","reason","5 of 6 workstreams clear · one won't resolve from documents"],
+        ["10:12:16","check","conflict","DPA allows sub-processing to a region our policy excludes"],
+        ["10:12:17","agent","package","3-page brief: what's cleared, what isn't, exact clause, two options"],
+        ["10:12:18","human","escalate","→ Nadia Kaur, Legal · single decision needed, everything else done"],
+        ["10:12:19","done","complete","14s across 5 systems · a 3-week loop reduced to one question"]
+      ]
+    }
+  ];
+
+  var chipsEl   = document.getElementById("chips"),
+      logEl     = document.getElementById("log"),
+      metaEl    = document.getElementById("meta"),
+      stateEl   = document.getElementById("state"),
+      dotEl     = document.getElementById("dot"),
+      replayEl  = document.getElementById("replay");
+
+  var timers = [], token = 0, current = -1;
+
+  function clearTimers(){
+    for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+    timers = [];
+    token++;
+  }
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+
+  function makeLine(l, pad){
+    var row = document.createElement("div");
+    row.className = "ln ln--" + l[1] + (pad ? " ln--pad" : "");
+    var t = document.createElement("span"); t.className = "ln__t"; t.textContent = l[0];
+    var a = document.createElement("span"); a.className = "ln__a"; a.textContent = l[2];
+    var m = document.createElement("span"); m.className = "ln__m";
+    row.appendChild(t); row.appendChild(a); row.appendChild(m);
+    return { row: row, msg: m, text: l[3] };
+  }
+
+  function setState(running){
+    stateEl.textContent = running ? "running" : "complete";
+    dotEl.className = "dot" + (running ? "" : " dot--idle");
+  }
+
+  function render(index){
+    clearTimers();
+    var mine = token, run = RUNS[index];
+    current = index;
+
+    var buttons = chipsEl.children;
+    for (var b = 0; b < buttons.length; b++)
+      buttons[b].setAttribute("aria-pressed", b === index ? "true" : "false");
+
+    logEl.textContent = "";
+    metaEl.textContent = run.meta;
+
+    /* Reduced motion: the whole log, immediately. */
+    if (reduced){
+      for (var i = 0; i < run.lines.length; i++){
+        var p = run.lines[i][1] === "human" && run.lines[i-1] && run.lines[i-1][1] !== "human";
+        var ln = makeLine(run.lines[i], p);
+        ln.msg.textContent = ln.text;
+        logEl.appendChild(ln.row);
+      }
+      setState(false);
+      return;
+    }
+
+    setState(true);
+
+    var caret = document.createElement("span");
+    caret.className = "caret";
+
+    function step(i){
+      if (mine !== token) return;
+      if (i >= run.lines.length){
+        if (caret.parentNode) caret.parentNode.removeChild(caret);
+        setState(false);
+        return;
+      }
+      var prev = run.lines[i-1];
+      var pad  = run.lines[i][1] === "human" && prev && prev[1] !== "human";
+      var ln   = makeLine(run.lines[i], pad);
+      logEl.appendChild(ln.row);
+      ln.msg.appendChild(caret);
+
+      var text = ln.text, c = 0;
+      var speed = run.lines[i][1] === "tool" ? 5 : 9;
+
+      function type(){
+        if (mine !== token) return;
+        c += Math.random() < 0.5 ? 2 : 3;
+        if (c >= text.length){
+          ln.msg.textContent = text;
+          ln.msg.appendChild(caret);
+          later(function(){ step(i + 1); }, pad ? 260 : 130);
+        } else {
+          ln.msg.textContent = text.slice(0, c);
+          ln.msg.appendChild(caret);
+          later(type, speed);
+        }
+      }
+      type();
+    }
+    step(0);
+  }
+
+  /* build the chips */
+  for (var r = 0; r < RUNS.length; r++){
+    (function(idx){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = RUNS[idx].chip;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function(){ render(idx); });
+      chipsEl.appendChild(b);
+    })(r);
+  }
+
+  replayEl.addEventListener("click", function(){ render(current < 0 ? 0 : current); });
+
+  /* first run starts when the console is actually on screen */
+  (function(){
+    var started = false;
+    function begin(){ if (!started){ started = true; render(0); } }
+    if (reduced || !("IntersectionObserver" in window)) { begin(); return; }
+    new IntersectionObserver(function(entries, obs){
+      if (entries[0].isIntersecting){ begin(); obs.disconnect(); }
+    }, { threshold: 0.25 }).observe(document.getElementById("run"));
+  })();
+
+  /* =====================================================================
+     CONTACT FORM — validates here; wire action= to a real endpoint to send.
+     ===================================================================== */
+  var form = document.getElementById("form"), status = document.getElementById("form-status");
+
+  function fail(key, message){
+    document.getElementById("f-" + key).classList.add("field--bad");
+    document.getElementById("e-" + key).textContent = message;
+  }
+  function clearFail(key){
+    document.getElementById("f-" + key).classList.remove("field--bad");
+    document.getElementById("e-" + key).textContent = "";
+  }
+
+  ["name","email","company","workflow"].forEach(function(k){
+    var input = document.getElementById("i-" + k);
+    input.addEventListener("input", function(){ clearFail(k); });
+  });
+
+  form.addEventListener("submit", function(e){
+    var name = form.elements.name.value.trim(),
+        email = form.elements.email.value.trim(),
+        work  = form.elements.workflow.value.trim(),
+        bad   = null;
+
+    ["name","email","workflow"].forEach(clearFail);
+
+    /* checked bottom-up so `bad` ends on the topmost invalid field — that's the one we focus */
+    if (work.length < 12){ fail("workflow", "A sentence or two is enough — what happens today?"); bad = "workflow"; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ fail("email", "That doesn't look like a work email."); bad = "email"; }
+    if (name.length < 2){ fail("name", "Who should we reply to?"); bad = "name"; }
+
+    if (bad){
+      e.preventDefault();
+      document.getElementById("i-" + bad).focus();
+      status.textContent = "";
+      return;
+    }
+
+    /* No endpoint wired yet — see README. Delete this branch once action= is set. */
+    if (!form.getAttribute("action")){
+      e.preventDefault();
+      form.innerHTML = '<p class="form__ok">Thanks, ' + name.replace(/[<>&]/g, "") +
+        ' — this form isn\'t connected to a mailbox yet.<br>Send the same note to ' +
+        '<a href="mailto:hello@aiworks.example">hello@aiworks.example</a> and we\'ll reply within two working days.</p>';
+    }
+  });
+})();
+</script>
+</body>
+</html>
